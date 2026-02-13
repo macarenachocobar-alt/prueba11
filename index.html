@@ -23,6 +23,14 @@ max-width:400px;
 margin:auto;
 }
 
+input{
+width:90%;
+padding:10px;
+margin:10px;
+border-radius:8px;
+border:1px solid #ccc;
+}
+
 button{
 padding:12px 20px;
 margin:10px;
@@ -36,7 +44,7 @@ cursor:pointer;
 .salida{ background:#dc3545; color:white; }
 
 #mensaje{
-margin-top:20px;
+margin-top:15px;
 font-weight:bold;
 }
 </style>
@@ -47,25 +55,97 @@ font-weight:bold;
 <div class="card">
 <h2>Control de Asistencia</h2>
 
-<button class="entrada" onclick="marcarEntrada()">Marcar Entrada</button>
-<button class="salida" onclick="marcarSalida()">Marcar Salida</button>
+<input id="nombre" placeholder="Nombre del empleado">
+
+<button class="entrada" onclick="marcar('Entrada')">
+Marcar Entrada
+</button>
+
+<button class="salida" onclick="marcar('Salida')">
+Marcar Salida
+</button>
 
 <div id="mensaje"></div>
 </div>
 
 <script>
-function marcarEntrada(){
-let hora = new Date().toLocaleTimeString();
-document.getElementById("mensaje").innerHTML =
-"Entrada registrada a las " + hora;
+
+const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzWLgub7eqmrlNJklwnzYcpykdfMyX2oUXLM2ujQ6uYjIH0k-2dJfajVG8O9N2r2cApGw/exec";
+
+// GENERAR / OBTENER ID UNICO DEL CELULAR
+function obtenerDispositivo(){
+  let id = localStorage.getItem("dispositivoID");
+
+  if(!id){
+    id = crypto.randomUUID();
+    localStorage.setItem("dispositivoID", id);
+  }
+
+  return id;
 }
 
-function marcarSalida(){
-let hora = new Date().toLocaleTimeString();
-document.getElementById("mensaje").innerHTML =
-"Salida registrada a las " + hora;
+function marcar(tipo){
+
+  let nombre = document.getElementById("nombre").value;
+
+  if(!nombre){
+    document.getElementById("mensaje").innerHTML =
+    "Ingrese su nombre";
+    return;
+  }
+
+  if(!navigator.geolocation){
+    document.getElementById("mensaje").innerHTML =
+    "El GPS no está disponible";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(function(pos){
+
+    const dispositivo = obtenerDispositivo();
+
+    const url = `${URL_SCRIPT}?nombre=${encodeURIComponent(nombre)}
+    &tipo=${tipo}
+    &lat=${pos.coords.latitude}
+    &lon=${pos.coords.longitude}
+    &dispositivo=${dispositivo}`;
+
+    fetch(url)
+    .then(response => response.text())
+    .then(data => {
+
+      if(data === "OK"){
+        document.getElementById("mensaje").innerHTML =
+        tipo + " registrada correctamente ✔";
+      }
+      else if(data === "DISPOSITIVO BLOQUEADO"){
+        document.getElementById("mensaje").innerHTML =
+        "Este celular no está autorizado";
+      }
+      else if(data === "FUERA DE UBICACION"){
+        document.getElementById("mensaje").innerHTML =
+        "Fuera del rango permitido (150m)";
+      }
+      else{
+        document.getElementById("mensaje").innerHTML =
+        "Error inesperado";
+      }
+
+    })
+    .catch(error => {
+      document.getElementById("mensaje").innerHTML =
+      "Error de conexión";
+    });
+
+  }, function(){
+      document.getElementById("mensaje").innerHTML =
+      "Debe permitir acceso a la ubicación";
+  });
+
 }
+
 </script>
 
 </body>
 </html>
+
